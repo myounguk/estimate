@@ -80,6 +80,9 @@
   table.meta th, table.meta td{ border:.4mm solid var(--line); height:6.6mm; padding:0 1.4mm; }
   table.meta th{ background:var(--blue); font-weight:700; text-align:center; width:22mm; white-space:nowrap; }
   table.meta td{ width:42mm; }
+  /* 긴 고객명이 들어오면 고객명 칸(표 전체)을 잠시 넓혀 이름이 잘리지 않게 합니다. */
+  table.meta.meta-wide{ width:74mm; }
+  table.meta.meta-wide td{ width:52mm; }
   .logo-sports{ width:33mm; height:auto; margin:-2mm 0 0 4mm; }
 
   .doc-title{
@@ -893,18 +896,26 @@
   function fitCustomerText() {
     var el = $('#inCustomer');
     if (!el) return;
+    var table = el.closest ? el.closest('table.meta') : null;
     el.style.fontSize = '';
+    if (table) table.classList.remove('meta-wide');
     var text = el.value || '';
     if (!text) return;
     var cs = window.getComputedStyle(el);
     var base = parseFloat(cs.fontSize) || 11.2;
     var pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    var w = measureText(text, base, cs);
+    if (!w) return;
+    var narrow = el.clientWidth - pad - 2;
+    if (table && narrow > 0 && w > narrow) {
+      table.classList.add('meta-wide');
+      cs = window.getComputedStyle(el);
+      pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    }
     var border = (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
     var target = printFit ? (el.offsetWidth - border - 4) : (el.clientWidth - pad - 2);
-    if (!(target > 0)) return;
-    var w = measureText(text, base, cs);
-    if (!w || w <= target) return;
-    var size = Math.max(7, Math.floor(base * (target / w) * 10) / 10);
+    if (!(target > 0) || w <= target) return;
+    var size = Math.max(7.5, Math.floor(base * (target / w) * 10) / 10);
     el.style.fontSize = size + 'px';
   }
 
