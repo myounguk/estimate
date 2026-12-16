@@ -48,6 +48,12 @@
 
 ```
 index.html            앱 전체 (HTML + CSS + JS 한 파일)
+manifest.webmanifest  PWA 앱 정보 (홈 화면에 추가할 때 쓰임)
+sw.js                 서비스 워커 (HTML은 network-first, 오프라인 캐시)
+assets/icon-180.png   iOS 홈 화면 아이콘 (apple-touch-icon)
+assets/icon-192.png   Android 홈 화면 아이콘
+assets/icon-512.png   Android 홈 화면 아이콘(고해상도)
+assets/og-estimate.png 카카오톡 등 링크 미리보기 이미지 (800×400)
 assets/logo-sports.png  Sports Industry Lab 로고
 assets/logo-pqi.png     PQI 민간자격정보서비스 로고
 assets/stamp-square.png 스포츠산업연구소 사각 직인

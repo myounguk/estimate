@@ -3,9 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#12365c">
+<meta name="theme-color" content="#1e3a5f">
 <title>스포츠산업연구소 · 견적서·청구서</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="견적서">
+<meta property="og:type" content="website">
+<meta property="og:title" content="스포츠산업연구소 견적서·청구서">
+<meta property="og:description" content="견적서·청구서 작성, 품목 자동계산 및 A4 PDF 출력">
+<meta property="og:url" content="https://myounguk.github.io/estimate/">
+<meta property="og:image" content="https://myounguk.github.io/estimate/assets/og-estimate.png">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="400">
+<meta property="og:locale" content="ko_KR">
 <style>
   :root{
     --line:#2b2b2b;
@@ -297,6 +312,7 @@
     <button type="button" class="btn" id="btnSave">저장</button>
     <button type="button" class="btn" id="btnDocs">저장 목록</button>
     <button type="button" class="btn" id="btnMaster">품목 마스터</button>
+    <button type="button" class="btn no-print" id="btnInstall" hidden>📲 앱 설치</button>
     <button type="button" class="btn primary" id="btnPrint">인쇄 / PDF</button>
   </div>
 
@@ -1709,6 +1725,34 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { closeModal('modalMaster'); closeModal('modalDocs'); }
   });
+
+  /* ---------------- PWA 설치 ---------------- */
+  var deferredInstall = null;
+  var btnInstall = $('#btnInstall');
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredInstall = e;
+    if (btnInstall) btnInstall.hidden = false;
+  });
+  if (btnInstall) {
+    btnInstall.addEventListener('click', function () {
+      if (!deferredInstall) { btnInstall.hidden = true; return; }
+      var p = deferredInstall;
+      deferredInstall = null;
+      btnInstall.hidden = true;
+      p.prompt();
+      if (p.userChoice && p.userChoice.then) p.userChoice.then(function () {}, function () {});
+    });
+  }
+  window.addEventListener('appinstalled', function () {
+    deferredInstall = null;
+    if (btnInstall) btnInstall.hidden = true;
+  });
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
 
   /* ---------------- boot ---------------- */
   renderAll();
