@@ -94,7 +94,20 @@
   table.meta{ border-collapse:collapse; width:64mm; font-size:8.4pt; }
   table.meta th, table.meta td{ border:.4mm solid var(--line); height:6.6mm; padding:0 1.4mm; }
   table.meta th{ background:var(--blue); font-weight:700; text-align:center; width:22mm; white-space:nowrap; }
-  table.meta td{ width:42mm; }
+  table.meta td{ width:42mm; vertical-align:middle; }
+  /* 견적일자/청구일자: 칸 높이를 꽉 채우고 날짜를 가로·세로 가운데에 둡니다(아이폰 Safari 포함). */
+  .dateCell{
+    display:-webkit-flex; display:flex;
+    -webkit-align-items:center; align-items:center;
+    -webkit-justify-content:center; justify-content:center;
+    height:100%; min-height:4.8mm;
+  }
+  input.cell[type=date]{
+    display:block; width:100%; height:100%; min-height:4.6mm; padding:0 4px;
+    text-align:center; line-height:1.2;
+  }
+  input.cell[type=date]::-webkit-date-and-time-value{ text-align:center; margin:0; }
+  input.cell[type=date]::-webkit-datetime-edit{ padding:0; text-align:center; }
   /* 긴 고객명이 들어오면 고객명 칸(표 전체)을 잠시 넓혀 이름이 잘리지 않게 합니다. */
   table.meta.meta-wide{ width:78mm; }
   table.meta.meta-wide td{ width:56mm; }
@@ -133,7 +146,6 @@
   input.cell.r{ text-align:right; }
   input.cell.c{ text-align:center; }
   input.cell[readonly]{ color:#333; }
-  input[type=date].cell{ text-align:center; }
 
   .mini{
     border:.3mm solid #b9c6d8; background:#f4f7fb; color:#33465e; border-radius:3px;
@@ -285,6 +297,8 @@
     body.m-edit #sheetScroll{ overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; }
     body.m-edit .sheet{ box-shadow:0 4px 18px rgba(20,35,60,.22); }
     body.m-edit table.meta th, body.m-edit table.meta td{ height:9mm; font-size:15px; }
+    body.m-edit .dateCell{ min-height:8mm; }
+    body.m-edit input.cell[type=date]{ height:100%; min-height:8mm; font-size:16px; }
     body.m-edit table.meta th{ width:23mm; }
     body.m-edit table.meta, body.m-edit table.meta.meta-wide{ width:100mm; }
     body.m-edit table.meta td{ width:77mm; }
@@ -316,6 +330,10 @@
       page-break-inside:avoid;
     }
     input.cell:focus{ background:transparent; box-shadow:none; }
+    table.meta td{ vertical-align:middle; }
+    .dateCell{ display:flex; align-items:center; justify-content:center; height:100%; }
+    input.cell[type=date]{ height:100%; padding:0 4px; text-align:center; }
+    input.cell[type=date]::-webkit-date-and-time-value{ text-align:center; margin:0; }
   }
 </style>
 </head>
@@ -358,7 +376,7 @@
         <div class="metaWrap">
           <table class="meta">
             <tr><th id="lblNum">견적번호</th><td><input class="cell" id="inNumber" type="text" autocomplete="off"></td></tr>
-            <tr><th id="lblDate">견적일자</th><td><input class="cell" id="inDate" type="date"></td></tr>
+            <tr><th id="lblDate">견적일자</th><td><div class="dateCell"><input class="cell" id="inDate" type="date"></div></td></tr>
             <tr><th>고객명</th><td><div class="custCell"><input class="cell" id="inCustomer" type="text" autocomplete="off" list="clientList"><select class="custPick no-print" id="inCustomerPick" title="자주 쓰는 고객 불러오기" aria-label="자주 쓰는 고객 불러오기"></select></div></td></tr>
           </table>
           <img class="stamp stamp-square" src="assets/stamp-square.png" alt="스포츠산업연구소 직인">
@@ -642,7 +660,7 @@
   pruneClientPrefixes();
   var savedProvider = lsGet(K_PROVIDER, null);
 
-  function blankItem() { return { name: '', spec: '', qty: 0, price: 0, vat: 0, note: '' }; }
+  function blankItem() { return { name: '', spec: '', qty: '', price: 0, vat: 0, note: '' }; }
 
   function providerBase() {
     var p = {};
@@ -684,11 +702,15 @@
   }
 
   function cloneItem(x) {
+    var price = num(x && x.price);
+    var qty = (x && x.qty !== '' && x.qty != null) ? num(x.qty) : '';
+    // 수량·단가가 모두 비어 있는 빈 행은 '아직 입력 안 함'으로 두어, 나중에 단가를 넣으면 수량이 1로 채워지게 합니다.
+    if (num(qty) === 0 && price === 0) qty = '';
     return {
       name: String(x && x.name || ''),
       spec: String(x && x.spec || ''),
-      qty: num(x && x.qty),
-      price: num(x && x.price),
+      qty: qty,
+      price: price,
       vat: num(x && x.vat),
       note: String(x && x.note || '')
     };
@@ -738,6 +760,25 @@
   }
 
   function lineTotal(it) { return num(it.qty) * num(it.price) + vatOf(it); }
+
+  /* ---------------- 수량 자동 채우기 ----------------
+     단가를 입력하거나 품목을 골랐는데 수량 칸이 비어 있으면 1을 채워
+     부가세·합계가 0으로 보이던 문제를 막습니다. 사용자가 0을 직접 넣은 경우는 그대로 둡니다. */
+  function isQtyBlank(it) { return !it || it.qty === '' || it.qty == null; }
+
+  function fillQtyIfBlank(it) {
+    if (!isQtyBlank(it)) return false;
+    it.qty = 1;
+    return true;
+  }
+
+  /* 행의 수량 입력칸 값을 상태에 맞춥니다(입력 중인 칸은 건드리지 않음). */
+  function syncQtyCell(i) {
+    var el = $('#itemRows input[data-i="' + i + '"][data-f="qty"]');
+    var it = state.items[i];
+    if (!el || !it || document.activeElement === el) return;
+    el.value = num(it.qty) ? fmt(it.qty) : '';
+  }
 
   function totals() {
     var supply = 0, vat = 0, i;
@@ -865,6 +906,8 @@
     it.spec = m.spec || '';
     it.price = num(m.price);
     it.note = m.note || '';
+    // 품목을 고르면 수량이 비어 있을 때 1로 채웁니다.
+    if (num(it.price) > 0) fillQtyIfBlank(it);
     renderItems();
     renderTotals();
     autoSave();
@@ -1132,7 +1175,8 @@
   function setField(i, f, rawValue) {
     var it = state.items[i];
     if (!it) return;
-    if (f === 'qty' || f === 'price' || f === 'vat') it[f] = num(rawValue);
+    if (f === 'qty') it.qty = (String(rawValue == null ? '' : rawValue).trim() === '') ? '' : num(rawValue);
+    else if (f === 'price' || f === 'vat') it[f] = num(rawValue);
     else it[f] = String(rawValue);
   }
 
@@ -1162,6 +1206,10 @@
     var i = parseInt(el.getAttribute('data-i'), 10);
     if (isNaN(i)) return;
     setField(i, f, el.value);
+    // 단가를 넣었을 때 수량이 비어 있으면 1로 채웁니다.
+    if (f === 'price' && num(state.items[i] && state.items[i].price) > 0 && fillQtyIfBlank(state.items[i])) {
+      syncQtyCell(i);
+    }
     refreshRowsLight();
     autoSave();
   });
@@ -1366,15 +1414,18 @@
         if (!it.spec && m.spec) { it.spec = m.spec; changed = true; }
         if (!num(it.price) && m.price) { it.price = m.price; changed = true; }
         if (!it.note && m.note) { it.note = m.note; changed = true; }
+        if (num(it.price) > 0 && fillQtyIfBlank(it)) changed = true;
         if (changed) {
           var row = $('[data-i="' + rowIndex + '"]', itemRowsEl);
           var tr = row ? row.closest('tr') : null;
           if (tr) {
             var s = $('input[data-f="spec"]', tr);
             var p = $('input[data-f="price"]', tr);
+            var q = $('input[data-f="qty"]', tr);
             var n = $('input[data-f="note"]', tr);
             if (s) s.value = it.spec;
             if (p) p.value = num(it.price) ? fmt(it.price) : '';
+            if (q) q.value = num(it.qty) ? fmt(it.qty) : '';
             if (n) n.value = it.note;
           }
           refreshRowsLight();
@@ -1641,6 +1692,12 @@
       // carry the calculated amount over so nothing jumps to 0
       state.items.forEach(function (it) {
         it.vat = (prev === 'auto') ? Math.round(num(it.qty) * num(it.price) * 0.1) : num(it.vat);
+      });
+    }
+    if (state.vatMode === 'auto') {
+      // 부가세 10% 자동으로 바꿀 때, 단가는 있는데 수량이 빈 행은 수량 1로 보정합니다.
+      state.items.forEach(function (it) {
+        if (num(it.price) > 0) fillQtyIfBlank(it);
       });
     }
     renderItems();
