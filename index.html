@@ -175,6 +175,19 @@
   }
   .custPick:hover{ background:#dde8f6; }
   .custPick:focus{ outline:none; box-shadow:0 0 0 .3mm #4a90d9; }
+
+  /* ---------- item picker (desktop A4) ---------- */
+  .nameCell{ position:relative; }
+  .nameCell input.cell{ padding-right:5.4mm; }
+  .itemPick{
+    position:absolute; right:.2mm; top:50%; transform:translateY(-50%);
+    width:4.6mm; height:4.4mm; padding:0; line-height:1; margin:0;
+    border:.25mm solid #b9c6d8; border-radius:.8mm; background:#eef3fa; color:#2b4a6b;
+    font-size:8px; text-align:center; text-align-last:center; cursor:pointer;
+    -webkit-appearance:none; appearance:none;
+  }
+  .itemPick:hover{ background:#dde8f6; }
+  .itemPick:focus{ outline:none; box-shadow:0 0 0 .3mm #4a90d9; }
   .clientChips{ display:flex; flex-wrap:wrap; gap:6px; }
   .clientChips .chip{ font-size:12.5px; padding:5px 10px; min-height:34px; }
 
@@ -256,6 +269,7 @@
     body{ background:#fff; }
     .no-print{ display:none !important; }
     .custCell input.cell{ padding-right:0; }
+    .nameCell input.cell{ padding-right:0; }
     table.items th.no-print, table.items td.no-print{ padding:0; border:0; }
     .c-act{ width:0; }
     main{ padding:0; }
@@ -764,7 +778,8 @@
     for (i = 0; i < state.items.length; i++) {
       it = state.items[i];
       html += '<tr>' +
-        '<td><input class="cell" data-i="' + i + '" data-f="name" list="masterList" type="text" autocomplete="off" value="' + esc(it.name) + '"></td>' +
+        '<td><div class="nameCell"><input class="cell" data-i="' + i + '" data-f="name" list="masterList" type="text" autocomplete="off" value="' + esc(it.name) + '">' +
+          '<select class="itemPick no-print" data-ipick="' + i + '" title="품목 불러오기" aria-label="품목 불러오기">' + itemPickOptionsHTML('▾') + '</select></div></td>' +
         '<td><input class="cell c" data-i="' + i + '" data-f="spec" type="text" autocomplete="off" value="' + esc(it.spec) + '"></td>' +
         '<td><input class="cell r" data-i="' + i + '" data-f="qty" inputmode="numeric" type="text" autocomplete="off" value="' + (num(it.qty) ? fmt(it.qty) : '') + '"></td>' +
         '<td><input class="cell r" data-i="' + i + '" data-f="price" inputmode="numeric" type="text" autocomplete="off" value="' + (num(it.price) ? fmt(it.price) : '') + '"></td>' +
@@ -808,6 +823,43 @@
       html += '<option value="' + esc(m.name) + '" label="' + esc(fmt(m.price) + '원' + (m.spec ? ' · ' + m.spec : '')) + '"></option>';
     }
     dl.innerHTML = html;
+    refreshItemPickers();
+  }
+
+  /* 품목 선택 드롭다운(모바일 카드·데스크톱 표 행)의 공통 목록 */
+  function itemPickOptionsHTML(placeholder) {
+    var html = '<option value="">' + esc(placeholder || '품목 불러오기 ▾') + '</option>';
+    var i, m;
+    for (i = 0; i < master.length; i++) {
+      m = master[i];
+      if (!m || !m.name) continue;
+      html += '<option value="' + i + '">' + esc(m.name + (m.spec ? ' · ' + m.spec : '') + ' (' + fmt(m.price) + '원)') + '</option>';
+    }
+    return html;
+  }
+
+  function refreshItemPickers() {
+    $$('.itemPick, .mItemPick').forEach(function (sel) {
+      var label = sel.classList.contains('itemPick') ? '▾' : '품목 불러오기 ▾';
+      sel.innerHTML = itemPickOptionsHTML(label);
+      sel.value = '';
+    });
+  }
+
+  /* 드롭다운에서 고른 품목으로 해당 행의 품명·규격·단가·비고를 채웁니다. */
+  function applyMasterItem(rowIndex, masterIndex) {
+    var it = state.items[rowIndex];
+    var m = master[masterIndex];
+    if (!it || !m) return;
+    it.name = m.name;
+    it.spec = m.spec || '';
+    it.price = num(m.price);
+    it.note = m.note || '';
+    renderItems();
+    renderMobile();
+    renderTotals();
+    autoSave();
+    toast(m.name + ' 품목을 불러왔습니다.');
   }
 
   /* ---------------- customer presets ---------------- */
@@ -953,6 +1005,7 @@
         '<div class="top"><span>품목 ' + (i + 1) + '</span>' +
           '<button type="button" class="mini" data-mact="del" data-i="' + i + '">✕ 삭제</button>' +
         '</div>' +
+        '<label class="field"><span>품목 선택</span><select class="mItemPick" data-mpick="' + i + '" aria-label="품목 ' + (i + 1) + ' 불러오기">' + itemPickOptionsHTML() + '</select></label>' +
         '<label class="field"><span>품명</span><input type="text" data-mi="' + i + '" data-f="name" list="masterList" autocomplete="off" value="' + esc(it.name) + '"></label>' +
         '<div class="row3">' +
           '<label class="field"><span>규격</span><input type="text" data-mi="' + i + '" data-f="spec" autocomplete="off" value="' + esc(it.spec) + '"></label>' +
@@ -1089,6 +1142,14 @@
     if (f === 'name' && !isNaN(i)) fillFromMaster(i);
   });
 
+  itemRowsEl.addEventListener('change', function (e) {
+    var sel = e.target;
+    if (!sel || !sel.classList || !sel.classList.contains('itemPick')) return;
+    var i = parseInt(sel.getAttribute('data-ipick'), 10);
+    if (isNaN(i) || !sel.value) return;
+    applyMasterItem(i, parseInt(sel.value, 10));
+  });
+
   itemRowsEl.addEventListener('click', function (e) {
     var btn = e.target.closest ? e.target.closest('button[data-act]') : null;
     if (!btn) return;
@@ -1199,6 +1260,14 @@
     }
     var cell = $('input[data-i="' + i + '"][data-f="' + f + '"]', itemRowsEl);
     if (cell) cell.value = el.value;
+  });
+
+  $('#mItems').addEventListener('change', function (e) {
+    var sel = e.target;
+    if (!sel || !sel.classList || !sel.classList.contains('mItemPick')) return;
+    var i = parseInt(sel.getAttribute('data-mpick'), 10);
+    if (isNaN(i) || sel.value === '') return;
+    applyMasterItem(i, parseInt(sel.value, 10));
   });
 
   $('#mItems').addEventListener('click', function (e) {
@@ -1354,7 +1423,7 @@
       cells = cells.map(function (c) { return String(c).trim().replace(/^"|"$/g, ''); });
       name = cells[0];
       if (!name) continue;
-      if (i === 0 && /품명|품목|item/i.test(name) && !/[0-9]/.test(name)) continue; // header row
+      if (i === 0 && /^(?:품\s*명|품\s*목\s*명?|item(?:\s*name)?)$/i.test(name) && !/[0-9]/.test(line)) continue; // header row
       out.push({
         name: name,
         spec: cells[1] || '',
