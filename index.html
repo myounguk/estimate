@@ -286,16 +286,16 @@
     body.m-edit .sheet{ box-shadow:0 4px 18px rgba(20,35,60,.22); }
     body.m-edit table.meta th, body.m-edit table.meta td{ height:9mm; font-size:15px; }
     body.m-edit table.meta th{ width:23mm; }
-    body.m-edit table.meta, body.m-edit table.meta.meta-wide{ width:110mm; }
-    body.m-edit table.meta td{ width:87mm; }
+    body.m-edit table.meta, body.m-edit table.meta.meta-wide{ width:100mm; }
+    body.m-edit table.meta td{ width:77mm; }
     body.m-edit table.items thead th{ height:10mm; font-size:15px; }
     body.m-edit table.items th, body.m-edit table.items td{ height:10mm; }
     body.m-edit input.cell{ height:9mm; font-size:16px; padding:0 3px; line-height:1.2; }
     body.m-edit .custPick, body.m-edit .itemPick{ width:9.5mm; height:8.6mm; font-size:16px; right:.8mm; }
     body.m-edit .custCell input.cell, body.m-edit .nameCell input.cell{ padding-right:11.2mm; }
     body.m-edit .rtotal{ font-size:15px; }
-    body.m-edit .c-name{ width:34%; } body.m-edit .c-spec{ width:7%; } body.m-edit .c-price{ width:12.6%; }
-    body.m-edit .c-vat{ width:9%; } body.m-edit .c-total{ width:12%; } body.m-edit .c-note{ width:10%; }
+    body.m-edit .c-name{ width:28.5%; } body.m-edit .c-spec{ width:6.5%; } body.m-edit .c-price{ width:13%; }
+    body.m-edit .c-vat{ width:10%; } body.m-edit .c-total{ width:14%; } body.m-edit .c-note{ width:14%; }
     body.m-edit .c-act{ width:10mm; }
     body.m-edit .mini{ display:block; width:100%; margin:1px 0; padding:6px 0; font-size:13px; }
   }
@@ -1041,8 +1041,8 @@
     var avail = wrap.clientWidth - 4;
     var scale;
     if (mobileEdit) {
-      // 크게 편집: 품명·규격·수량·단가 칸이 화면 폭에 들어오는 정도로 확대
-      scale = Math.min(1, Math.max(0.86, avail / 430));
+      // 크게 편집: 품명·규격·수량·단가 칸까지 한 화면에 들어오는 정도로 확대
+      scale = Math.min(1, Math.max(0.8, avail / 448));
     } else {
       scale = avail < natural ? Math.max(0.28, avail / natural) : 1;
     }
