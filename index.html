@@ -877,18 +877,39 @@
     autoSave();
   }
 
-  /* 긴 고객명이 A4 칸을 넘지 않도록 글자 크기를 살짝 줄입니다. */
+  /* 긴 고객명이 A4 칸을 넘지 않도록 글자 크기를 살짝 줄입니다.
+     화면에서는 칸 안에 다 보이게, 인쇄 전에는 인쇄 칸 폭에 맞춰 다시 맞춥니다. */
+  var printFit = false;
+
+  function measureText(text, fontPx, cs) {
+    try {
+      var c = measureText.canvas || (measureText.canvas = document.createElement('canvas'));
+      var ctx = c.getContext('2d');
+      ctx.font = (cs.fontStyle || 'normal') + ' ' + (cs.fontWeight || '400') + ' ' + fontPx + 'px ' + cs.fontFamily;
+      return ctx.measureText(text).width;
+    } catch (e) { return 0; }
+  }
+
   function fitCustomerText() {
     var el = $('#inCustomer');
     if (!el) return;
     el.style.fontSize = '';
-    var avail = el.clientWidth;
-    if (!avail) return;
-    if (el.scrollWidth <= avail + 1) return;
-    var base = parseFloat(window.getComputedStyle(el).fontSize) || 11.5;
-    var size = Math.max(7, Math.floor(base * (avail / el.scrollWidth) * 10) / 10);
+    var text = el.value || '';
+    if (!text) return;
+    var cs = window.getComputedStyle(el);
+    var base = parseFloat(cs.fontSize) || 11.2;
+    var pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    var border = (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
+    var target = printFit ? (el.offsetWidth - border - 4) : (el.clientWidth - pad - 2);
+    if (!(target > 0)) return;
+    var w = measureText(text, base, cs);
+    if (!w || w <= target) return;
+    var size = Math.max(7, Math.floor(base * (target / w) * 10) / 10);
     el.style.fontSize = size + 'px';
   }
+
+  window.addEventListener('beforeprint', function () { printFit = true; fitCustomerText(); });
+  window.addEventListener('afterprint', function () { printFit = false; fitCustomerText(); });
 
   function renderMobile() {
     var host = $('#mItems');
