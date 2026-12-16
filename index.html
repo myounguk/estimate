@@ -158,6 +158,22 @@
   }
   .chip:hover{ background:#f2f6fc; }
   .chip.danger{ color:#a3271f; border-color:#e3bcb8; }
+  .chip.on{ background:var(--navy); border-color:var(--navy); color:#fff; }
+
+  /* ---------- customer presets ---------- */
+  .custCell{ position:relative; }
+  .custCell input.cell{ padding-right:5.4mm; }
+  .custPick{
+    position:absolute; right:.2mm; top:50%; transform:translateY(-50%);
+    width:4.6mm; height:4.4mm; padding:0; line-height:1; margin:0;
+    border:.25mm solid #b9c6d8; border-radius:.8mm; background:#eef3fa; color:#2b4a6b;
+    font-size:8px; text-align:center; cursor:pointer;
+    -webkit-appearance:none; appearance:none;
+  }
+  .custPick:hover{ background:#dde8f6; }
+  .custPick:focus{ outline:none; box-shadow:0 0 0 .3mm #4a90d9; }
+  .clientChips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .clientChips .chip{ font-size:12.5px; padding:5px 10px; min-height:34px; }
 
   /* ---------- mobile editor ---------- */
   #mobileEditor{ display:none; max-width:640px; margin:0 auto 14px; }
@@ -236,6 +252,7 @@
   @media print{
     body{ background:#fff; }
     .no-print{ display:none !important; }
+    .custCell input.cell{ padding-right:0; }
     table.items th.no-print, table.items td.no-print{ padding:0; border:0; }
     .c-act{ width:0; }
     main{ padding:0; }
@@ -286,7 +303,8 @@
       <div class="grid2">
         <label class="field"><span>번호</span><input id="mNumber" type="text" autocomplete="off"></label>
         <label class="field"><span>일자</span><input id="mDate" type="date"></label>
-        <label class="field" style="grid-column:1/-1"><span>고객명</span><input id="mCustomer" type="text" autocomplete="off" placeholder="예: 소방환경안전과"></label>
+        <label class="field" style="grid-column:1/-1"><span>고객명</span><input id="mCustomer" type="text" autocomplete="off" list="clientList" placeholder="예: 소방환경안전과"></label>
+        <div class="field" style="grid-column:1/-1"><span>자주 쓰는 고객</span><div class="clientChips" id="mClientChips"></div></div>
       </div>
     </details>
     <div id="mItems"></div>
@@ -309,7 +327,7 @@
           <table class="meta">
             <tr><th id="lblNum">견적번호</th><td><input class="cell" id="inNumber" type="text" autocomplete="off"></td></tr>
             <tr><th id="lblDate">견적일자</th><td><input class="cell" id="inDate" type="date"></td></tr>
-            <tr><th>고객명</th><td><input class="cell" id="inCustomer" type="text" autocomplete="off"></td></tr>
+            <tr><th>고객명</th><td><div class="custCell"><input class="cell" id="inCustomer" type="text" autocomplete="off" list="clientList"><select class="custPick no-print" id="inCustomerPick" title="자주 쓰는 고객 불러오기" aria-label="자주 쓰는 고객 불러오기"></select></div></td></tr>
           </table>
           <img class="stamp stamp-square" src="assets/stamp-square.png" alt="스포츠산업연구소 직인">
         </div>
@@ -385,6 +403,8 @@
 
 <!-- master item list for the sheet's datalist -->
 <datalist id="masterList"></datalist>
+<!-- 자주 쓰는 고객명 자동완성 목록 -->
+<datalist id="clientList"></datalist>
 
 <!-- ================= 품목 마스터 ================= -->
 <div class="modal no-print" id="modalMaster" hidden>
@@ -495,6 +515,15 @@
   var K_MASTER_SEED = 'estimate.master.seed';
   var MASTER_SEED_VERSION = 2;
 
+  /* 자주 쓰는 기본 고객명 프리셋 */
+  var K_CLIENTS = 'estimate.clients.v1';
+  var CLIENT_PRESETS = [
+    '대구한의대학교 시니어스포츠학과',
+    '계명문화대학교 산학협력단',
+    '계명문화대학교 스마트환경과',
+    '계명문화대학교 소방환경안전과'
+  ];
+
   var MIN_BLANK_ROWS = 15;   // 인쇄 시 최소 빈 줄
   var TARGET_ROWS = 20;      // 사진 양식과 같은 기본 20행
 
@@ -573,6 +602,9 @@
   var master = lsGet(K_MASTER, []);
   if (!Array.isArray(master)) master = [];
   seedMasterDefaults();
+  var clients = lsGet(K_CLIENTS, []);
+  if (!Array.isArray(clients)) clients = [];
+  clients = clients.filter(function (c) { return typeof c === 'string' && c.trim(); });
   var savedProvider = lsGet(K_PROVIDER, null);
 
   function blankItem() { return { name: '', spec: '', qty: 0, price: 0, vat: 0, note: '' }; }
@@ -706,6 +738,7 @@
     $('#mNumber').value = state.number || '';
     $('#mDate').value = state.date || '';
     $('#mCustomer').value = state.customer || '';
+    fitCustomerText();
   }
 
   function renderProvider() {
@@ -773,6 +806,90 @@
     dl.innerHTML = html;
   }
 
+  /* ---------------- customer presets ---------------- */
+  function clientOptions() {
+    var out = CLIENT_PRESETS.slice();
+    for (var i = 0; i < clients.length; i++) {
+      if (out.indexOf(clients[i]) < 0) out.push(clients[i]);
+    }
+    return out;
+  }
+
+  /* 직접 입력한 고객명을 기억해 둡니다(기본 프리셋은 따로 저장하지 않습니다). */
+  function rememberClient(name) {
+    var n = String(name || '').trim();
+    if (!n) return false;
+    if (CLIENT_PRESETS.indexOf(n) >= 0) return false;
+    var i = clients.indexOf(n);
+    if (i === 0) return false;
+    if (i > 0) clients.splice(i, 1);
+    clients.unshift(n);
+    if (clients.length > 30) clients = clients.slice(0, 30);
+    lsSet(K_CLIENTS, clients);
+    renderClientOptions();
+    return true;
+  }
+
+  function markClientChoice() {
+    var host = $('#mClientChips');
+    if (!host) return;
+    $$('.clientChip', host).forEach(function (b) {
+      var on = b.getAttribute('data-client') === (state.customer || '');
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function renderClientOptions() {
+    var opts = clientOptions();
+    var html = '', i;
+    var dl = $('#clientList');
+    if (dl) {
+      for (i = 0; i < opts.length; i++) html += '<option value="' + esc(opts[i]) + '"></option>';
+      dl.innerHTML = html;
+    }
+    var sel = $('#inCustomerPick');
+    if (sel) {
+      html = '<option value="">▾</option>';
+      for (i = 0; i < opts.length; i++) html += '<option value="' + esc(opts[i]) + '">' + esc(opts[i]) + '</option>';
+      sel.innerHTML = html;
+      sel.value = '';
+    }
+    var chips = $('#mClientChips');
+    if (chips) {
+      html = '';
+      for (i = 0; i < opts.length; i++) {
+        html += '<button type="button" class="chip clientChip" data-client="' + esc(opts[i]) + '" aria-pressed="false">' + esc(opts[i]) + '</button>';
+      }
+      chips.innerHTML = html;
+      markClientChoice();
+    }
+  }
+
+  function setCustomer(name) {
+    var v = String(name || '');
+    state.customer = v;
+    $('#inCustomer').value = v;
+    $('#mCustomer').value = v;
+    fitCustomerText();
+    markClientChoice();
+    markDirty();
+    autoSave();
+  }
+
+  /* 긴 고객명이 A4 칸을 넘지 않도록 글자 크기를 살짝 줄입니다. */
+  function fitCustomerText() {
+    var el = $('#inCustomer');
+    if (!el) return;
+    el.style.fontSize = '';
+    var avail = el.clientWidth;
+    if (!avail) return;
+    if (el.scrollWidth <= avail + 1) return;
+    var base = parseFloat(window.getComputedStyle(el).fontSize) || 11.5;
+    var size = Math.max(7, Math.floor(base * (avail / el.scrollWidth) * 10) / 10);
+    el.style.fontSize = size + 'px';
+  }
+
   function renderMobile() {
     var host = $('#mItems');
     if (!host) return;
@@ -810,6 +927,7 @@
     renderTotals();
     renderMobile();
     renderDatalist();
+    renderClientOptions();
     fitSheet();
   }
 
@@ -858,7 +976,7 @@
   var fitTimer = null;
   window.addEventListener('resize', function () {
     clearTimeout(fitTimer);
-    fitTimer = setTimeout(fitSheet, 150);
+    fitTimer = setTimeout(function () { fitSheet(); fitCustomerText(); }, 150);
   });
 
   /* ---------------- field plumbing ---------------- */
@@ -941,7 +1059,18 @@
   /* sheet: meta + provider */
   $('#inNumber').addEventListener('input', function (e) { setMeta('number', e.target.value); });
   $('#inDate').addEventListener('input', function (e) { setMeta('date', e.target.value); });
-  $('#inCustomer').addEventListener('input', function (e) { setMeta('customer', e.target.value); });
+  $('#inCustomer').addEventListener('input', function (e) {
+    setMeta('customer', e.target.value);
+    fitCustomerText();
+    markClientChoice();
+  });
+
+  /* 자주 쓰는 고객: A4 양식 안의 작은 ▾ 드롭다운 */
+  $('#inCustomerPick').addEventListener('change', function (e) {
+    var v = e.target.value;
+    e.target.value = '';
+    if (v) setCustomer(v);
+  });
 
   $$('[data-p]').forEach(function (el) {
     el.addEventListener('input', function () {
@@ -968,7 +1097,24 @@
   $('#mCustomer').addEventListener('input', function (e) {
     state.customer = e.target.value;
     $('#inCustomer').value = e.target.value;
+    fitCustomerText();
+    markClientChoice();
     autoSave();
+  });
+
+  /* 자주 쓰는 고객: 모바일 빠른 선택 칩 */
+  $('#mClientChips').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-client]') : null;
+    if (!b) return;
+    setCustomer(b.getAttribute('data-client'));
+  });
+
+  /* 입력을 마치면 고객명을 기억해 다음부터 자동완성·빠른 선택에 넣습니다. */
+  ['inCustomer', 'mCustomer'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('change', function () { rememberClient(el.value); });
+    el.addEventListener('blur', function () { rememberClient(el.value); });
   });
 
   $('#mItems').addEventListener('input', function (e) {
@@ -1363,6 +1509,7 @@
   });
 
   function saveDoc(silent) {
+    rememberClient(state.customer);
     var copy = JSON.parse(JSON.stringify(state));
     copy.savedAt = new Date().toISOString();
     var i = findDoc(copy.id);
@@ -1448,7 +1595,7 @@
   saveCurrent();
   setTimeout(fitSheet, 120);
   if (window.document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(fitSheet).catch(function () {});
+    document.fonts.ready.then(function () { fitSheet(); fitCustomerText(); }).catch(function () {});
   }
 })();
 </script>
