@@ -1114,12 +1114,15 @@
   /* 세로 스크롤바가 생겨 미리보기 폭이 달라지면 배율을 다시 맞칩니다. */
   if (window.ResizeObserver) {
     var lastWrapW = 0;
+    var roFitTimer = null;
     var wrapResizeObs = new ResizeObserver(function () {
       var w = $('#sheetScroll');
       if (!w) return;
       if (w.clientWidth !== lastWrapW) {
         lastWrapW = w.clientWidth;
-        fitSheet();
+        // 같은 콜백 안에서 바로 다시 그리면 ResizeObserver loop 오류가 나므로 다음 틱에 맞춥니다.
+        clearTimeout(roFitTimer);
+        roFitTimer = setTimeout(function () { fitSheet(); }, 0);
       }
     });
     wrapResizeObs.observe($('#sheetScroll'));
