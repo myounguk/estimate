@@ -203,25 +203,6 @@
   }
   .itemPick:hover{ background:#dde8f6; }
   .itemPick:focus{ outline:none; box-shadow:0 0 0 .3mm #4a90d9; }
-  .clientChips{ display:flex; flex-wrap:wrap; gap:6px; }
-  .clientChips .chip{ font-size:12.5px; padding:5px 10px; min-height:34px; }
-
-  /* ---------- mobile editor ---------- */
-  #mobileEditor{ display:none; max-width:640px; margin:0 auto 14px; }
-  .panel{ background:#fff; border-radius:12px; box-shadow:0 2px 10px rgba(20,35,60,.1); padding:12px; }
-  .panel summary{ cursor:pointer; font-weight:700; font-size:15px; color:var(--navy); }
-  .field{ display:flex; flex-direction:column; gap:4px; margin-top:10px; min-width:0; }
-  .grid2 > *, .mcard .row3 > *{ min-width:0; }
-  .field span{ font-size:12.5px; color:#5a6b80; font-weight:600; }
-  .field input, .field select{
-    border:1px solid #cbd6e4; border-radius:8px; padding:9px 10px; font-size:16px; background:#fff; color:#111; min-height:42px;
-    width:100%; min-width:0; box-sizing:border-box;
-  }
-  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:0 10px; }
-  .mcard{ border:1px solid #dde5ef; border-radius:10px; padding:10px; margin-top:10px; background:#fbfcfe; }
-  .mcard .top{ display:flex; align-items:center; justify-content:space-between; font-size:12.5px; color:#61748c; font-weight:700; }
-  .mcard .row3{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
-  .msum{ display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; margin-top:12px; padding-top:10px; border-top:1px dashed #d5dfeb; font-size:14px; font-weight:700; color:#12365c; }
 
   /* ---------- modals ---------- */
   .modal{ position:fixed; inset:0; z-index:100; background:rgba(12,24,40,.55); display:flex; align-items:center; justify-content:center; padding:14px; }
@@ -264,10 +245,11 @@
   #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
 
   /* ---------------- responsive ---------------- */
-  @media (max-width:900px){
+  /* 화면 폭 900px 이하(휴대폰)에서만 적용. 인쇄(@media print)에는 끼어들지 않도록 screen으로 한정합니다. */
+  #btnZoomIn, #btnZoomOut{ display:none; }
+  @media screen and (max-width:900px){
     main{ padding:10px 8px 24px; }
     .appbar{ position:static; }
-    #mobileEditor{ display:block; }
     .brand{ font-size:14px; }
     .brand small{ display:none; }
     .appbar{ gap:6px 8px; padding:7px 9px; }
@@ -276,6 +258,42 @@
     .saveState{ display:none; }
     #sheetScroll{ display:block; width:100%; overflow:hidden; }
     .sheet{ transform-origin:top left; box-shadow:0 4px 16px rgba(20,35,60,.16); }
+
+    /* 표 아래 도구 버튼은 축소된 A4 안에서 빼내 화면 아래 고정 바로 표시 */
+    .tableTools{
+      position:sticky; bottom:calc(6px + env(safe-area-inset-bottom,0px)); z-index:35;
+      background:rgba(255,255,255,.96); padding:6px; border-radius:12px;
+      box-shadow:0 2px 12px rgba(20,35,60,.18); margin:10px 0 0;
+    }
+    .tableTools .chip{ min-height:40px; padding:8px 13px; font-size:13.5px; }
+    #btnZoomIn, #btnZoomOut{
+      border-color:var(--navy); background:var(--navy); color:#fff;
+      align-items:center;
+    }
+    #btnZoomIn{ display:inline-flex; }
+    body.m-edit #btnZoomIn{ display:none; }
+    body.m-edit #btnZoomOut{ display:inline-flex; }
+
+    /* 한눈에 보기(축소) 상태에서도 자주 쓰는 고객·품목 선택 버튼을 조금 더 크게 */
+    .custPick, .itemPick{ width:6.8mm; height:5.8mm; font-size:11px; }
+    .custCell input.cell, .nameCell input.cell{ padding-right:7.6mm; }
+    .mini{ font-size:11px; padding:2px 4px; }
+    /* iOS Safari가 입력칸을 눌렀을 때 화면을 자동 확대하지 않도록 글자 크기를 16px로 둡니다 */
+    input.cell{ font-size:16px; }
+
+    /* 크게 편집(확대) 상태: 표 안에서 바로 입력·선택 */
+    body.m-edit #sheetScroll{ overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; }
+    body.m-edit .sheet{ box-shadow:0 4px 18px rgba(20,35,60,.22); }
+    body.m-edit table.meta th, body.m-edit table.meta td{ height:9mm; font-size:15px; }
+    body.m-edit table.meta th{ width:23mm; }
+    body.m-edit table.items thead th{ height:10mm; font-size:15px; }
+    body.m-edit table.items th, body.m-edit table.items td{ height:10mm; }
+    body.m-edit input.cell{ height:9mm; font-size:16px; padding:0 3px; line-height:1.2; }
+    body.m-edit .custPick, body.m-edit .itemPick{ width:9.5mm; height:8.6mm; font-size:16px; right:.8mm; }
+    body.m-edit .custCell input.cell, body.m-edit .nameCell input.cell{ padding-right:11.2mm; }
+    body.m-edit .rtotal{ font-size:15px; }
+    body.m-edit .c-act{ width:10mm; }
+    body.m-edit .mini{ display:block; width:100%; margin:1px 0; padding:6px 0; font-size:13px; }
   }
 
   /* ---------------- print ---------------- */
@@ -329,29 +347,6 @@
 </header>
 
 <main>
-  <!-- mobile quick editor -->
-  <section class="panel no-print" id="mobileEditor">
-    <details open>
-      <summary>문서 정보</summary>
-      <div class="grid2">
-        <label class="field"><span>번호</span><input id="mNumber" type="text" autocomplete="off"></label>
-        <label class="field"><span>일자</span><input id="mDate" type="date"></label>
-        <label class="field" style="grid-column:1/-1"><span>고객명</span><input id="mCustomer" type="text" autocomplete="off" list="clientList" placeholder="예: 소방환경안전과"></label>
-        <div class="field" style="grid-column:1/-1"><span>자주 쓰는 고객</span><div class="clientChips" id="mClientChips"></div></div>
-      </div>
-    </details>
-    <div id="mItems"></div>
-    <div class="rbtns rbtns-m">
-      <button type="button" id="mAdd">＋ 품목 추가</button>
-      <button type="button" class="ghost" id="mSample">예시 불러오기</button>
-    </div>
-    <div class="msum">
-      <span>공급금액 <b id="mSupply">0</b></span>
-      <span>부가세 <b id="mVat">0</b></span>
-      <span>총 합계 <b id="mTotal">0</b></span>
-    </div>
-  </section>
-
   <div id="sheetScroll">
     <!-- ================= A4 ================= -->
     <div class="sheet" id="sheet">
@@ -411,6 +406,8 @@
       </table>
 
       <div class="tableTools no-print">
+        <button type="button" class="chip" id="btnZoomIn">✏️ 크게 편집</button>
+        <button type="button" class="chip" id="btnZoomOut">✓ 전체 보기</button>
         <button type="button" class="chip" id="btnAddRow">＋ 품목 행 추가</button>
         <button type="button" class="chip" id="btnDelRow">－ 마지막 행 삭제</button>
         <button type="button" class="chip" id="btnSample">예시 불러오기</button>
@@ -769,9 +766,6 @@
     $('#inNumber').value = state.number || '';
     $('#inDate').value = state.date || '';
     $('#inCustomer').value = state.customer || '';
-    $('#mNumber').value = state.number || '';
-    $('#mDate').value = state.date || '';
-    $('#mCustomer').value = state.customer || '';
     fitCustomerText();
   }
 
@@ -825,9 +819,6 @@
     $('#tSupply').textContent = fmt(t.supply);
     $('#tVat').textContent = fmt(t.vat);
     $('#tTotal').textContent = fmt(t.total);
-    $('#mSupply').textContent = fmt(t.supply) + ' 원';
-    $('#mVat').textContent = fmt(t.vat) + ' 원';
-    $('#mTotal').textContent = fmt(t.total) + ' 원';
   }
 
   function renderDatalist() {
@@ -842,7 +833,7 @@
     refreshItemPickers();
   }
 
-  /* 품목 선택 드롭다운(모바일 카드·데스크톱 표 행)의 공통 목록 */
+  /* 품목 선택 드롭다운(A4 표 행의 ▾)의 공통 목록 */
   function itemPickOptionsHTML(placeholder) {
     var html = '<option value="">' + esc(placeholder || '품목 불러오기 ▾') + '</option>';
     var i, m;
@@ -855,9 +846,8 @@
   }
 
   function refreshItemPickers() {
-    $$('.itemPick, .mItemPick').forEach(function (sel) {
-      var label = sel.classList.contains('itemPick') ? '▾' : '품목 불러오기 ▾';
-      sel.innerHTML = itemPickOptionsHTML(label);
+    $$('.itemPick').forEach(function (sel) {
+      sel.innerHTML = itemPickOptionsHTML('▾');
       sel.value = '';
     });
   }
@@ -872,7 +862,6 @@
     it.price = num(m.price);
     it.note = m.note || '';
     renderItems();
-    renderMobile();
     renderTotals();
     autoSave();
     toast(m.name + ' 품목을 불러왔습니다.');
@@ -920,16 +909,6 @@
     return true;
   }
 
-  function markClientChoice() {
-    var host = $('#mClientChips');
-    if (!host) return;
-    $$('.clientChip', host).forEach(function (b) {
-      var on = b.getAttribute('data-client') === (state.customer || '');
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-  }
-
   function renderClientOptions() {
     var opts = clientOptions();
     var html = '', i;
@@ -945,24 +924,13 @@
       sel.innerHTML = html;
       sel.value = '';
     }
-    var chips = $('#mClientChips');
-    if (chips) {
-      html = '';
-      for (i = 0; i < opts.length; i++) {
-        html += '<button type="button" class="chip clientChip" data-client="' + esc(opts[i]) + '" aria-pressed="false">' + esc(opts[i]) + '</button>';
-      }
-      chips.innerHTML = html;
-      markClientChoice();
-    }
   }
 
   function setCustomer(name) {
     var v = String(name || '');
     state.customer = v;
     $('#inCustomer').value = v;
-    $('#mCustomer').value = v;
     fitCustomerText();
-    markClientChoice();
     markDirty();
     autoSave();
   }
@@ -1009,45 +977,15 @@
   window.addEventListener('beforeprint', function () { printFit = true; fitCustomerText(); });
   window.addEventListener('afterprint', function () { printFit = false; fitCustomerText(); });
 
-  function renderMobile() {
-    var host = $('#mItems');
-    if (!host) return;
-    var html = '';
-    var i, it, vt;
-    for (i = 0; i < state.items.length; i++) {
-      it = state.items[i];
-      vt = vatOf(it);
-      html += '<div class="mcard">' +
-        '<div class="top"><span>품목 ' + (i + 1) + '</span>' +
-          '<button type="button" class="mini" data-mact="del" data-i="' + i + '">✕ 삭제</button>' +
-        '</div>' +
-        '<label class="field"><span>품목 선택</span><select class="mItemPick" data-mpick="' + i + '" aria-label="품목 ' + (i + 1) + ' 불러오기">' + itemPickOptionsHTML() + '</select></label>' +
-        '<label class="field"><span>품명</span><input type="text" data-mi="' + i + '" data-f="name" list="masterList" autocomplete="off" value="' + esc(it.name) + '"></label>' +
-        '<div class="row3">' +
-          '<label class="field"><span>규격</span><input type="text" data-mi="' + i + '" data-f="spec" autocomplete="off" value="' + esc(it.spec) + '"></label>' +
-          '<label class="field"><span>수량</span><input type="text" inputmode="numeric" data-mi="' + i + '" data-f="qty" autocomplete="off" value="' + (num(it.qty) ? fmt(it.qty) : '') + '"></label>' +
-          '<label class="field"><span>단가</span><input type="text" inputmode="numeric" data-mi="' + i + '" data-f="price" autocomplete="off" value="' + (num(it.price) ? fmt(it.price) : '') + '"></label>' +
-        '</div>' +
-        '<div class="row3">' +
-          '<label class="field"><span>부가세</span><input type="text" inputmode="numeric" data-mi="' + i + '" data-f="vat" autocomplete="off" value="' + fmt(vt) + '"' + (state.vatMode === 'manual' ? '' : ' ' + VAT_READONLY) + '></label>' +
-          '<label class="field"><span>합계</span><input type="text" value="' + fmt(lineTotal(it)) + '" readonly tabindex="-1"></label>' +
-          '<label class="field"><span>비고</span><input type="text" data-mi="' + i + '" data-f="note" autocomplete="off" value="' + esc(it.note) + '"></label>' +
-        '</div>' +
-      '</div>';
-    }
-    if (!state.items.length) html = '<div class="empty">품목이 없습니다. 아래 <b>＋ 품목 추가</b>를 눌러 주세요.</div>';
-    host.innerHTML = html;
-  }
-
   function renderAll() {
     renderChrome();
     renderMeta();
     renderProvider();
     renderItems();
     renderTotals();
-    renderMobile();
     renderDatalist();
     renderClientOptions();
+    placeTableTools();
     fitSheet();
   }
 
@@ -1060,43 +998,110 @@
       if (vcell && document.activeElement !== vcell) vcell.value = fmt(vatOf(state.items[i]));
     }
     renderTotals();
-    syncMobileNumbers();
   }
 
-  function syncMobileNumbers() {
-    for (var i = 0; i < state.items.length; i++) {
-      var card = $$('.mcard', $('#mItems'))[i];
-      if (!card) continue;
-      var vatIn = $('input[data-f="vat"]', card);
-      var totIn = $$('input[readonly]', card)[0];
-      if (vatIn && document.activeElement !== vatIn) vatIn.value = fmt(vatOf(state.items[i]));
-      if (totIn) totIn.value = fmt(lineTotal(state.items[i]));
+  /* ---------------- fit the A4 preview / mobile edit ---------------- */
+  var mobileEdit = false;
+
+  function isMobileView() {
+    if (window.matchMedia) return window.matchMedia('(max-width: 900px)').matches;
+    return window.innerWidth <= 900;
+  }
+
+  /* 휴대폰에서는 표 아래 도구 버튼을 축소된 A4 바깥(고정 바)으로 옮기고,
+     데스크톱에서는 원래 자리(견적표 안, 하단 합계표 앞)로 되돌립니다. */
+  function placeTableTools() {
+    var tools = $('.tableTools');
+    if (!tools) return;
+    if (isMobileView()) {
+      var mainEl = $('main');
+      if (mainEl && tools.parentNode !== mainEl) mainEl.appendChild(tools);
+    } else {
+      var sheet = $('#sheet'), foot = $('.foot');
+      if (sheet && foot && tools.parentNode !== sheet && sheet.insertBefore) sheet.insertBefore(tools, foot);
     }
-    renderTotals();
   }
 
-  /* ---------------- fit the A4 preview ---------------- */
   function fitSheet() {
     var wrap = $('#sheetScroll');
     var sheet = $('#sheet');
     if (!wrap || !sheet) return;
-    if (window.innerWidth > 900) {
+    if (!isMobileView()) {
       sheet.style.transform = '';
       wrap.style.height = '';
+      wrap.scrollLeft = 0;
       return;
     }
     var natural = sheet.offsetWidth || 794;
     var avail = wrap.clientWidth - 4;
-    var scale = avail < natural ? Math.max(0.28, avail / natural) : 1;
+    var scale;
+    if (mobileEdit) {
+      // 크게 편집: 품명·규격·수량·단가 칸이 화면 폭에 들어오는 정도로 확대
+      scale = Math.min(1, Math.max(0.86, avail / 430));
+    } else {
+      scale = avail < natural ? Math.max(0.28, avail / natural) : 1;
+    }
     sheet.style.transform = 'scale(' + scale.toFixed(4) + ')';
     sheet.style.transformOrigin = 'top left';
-    wrap.style.height = Math.ceil((sheet.offsetHeight || 1123) * scale + 6) + 'px';
+    wrap.style.height = Math.ceil((sheet.offsetHeight || 1123) * scale + 6 + (mobileEdit ? 16 : 0)) + 'px';
+  }
+
+  function centerCell(el) {
+    var wrap = $('#sheetScroll');
+    if (!wrap || !el || !el.getBoundingClientRect) return;
+    var wr = wrap.getBoundingClientRect();
+    var er = el.getBoundingClientRect();
+    var want = wrap.scrollLeft + (er.left - wr.left) - Math.max(10, (wrap.clientWidth - er.width) / 2);
+    var max = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
+    wrap.scrollLeft = Math.max(0, Math.min(max, want));
+  }
+
+  function ensureCellVisibleY(el) {
+    if (!el || !el.getBoundingClientRect) return;
+    var r = el.getBoundingClientRect();
+    if (r.top < 6 || r.bottom > window.innerHeight - 110) {
+      window.scrollBy(0, r.top - Math.max(70, window.innerHeight * 0.2));
+    }
+  }
+
+  function enterMobileEdit(target) {
+    if (!isMobileView() || mobileEdit) return;
+    mobileEdit = true;
+    document.body.classList.add('m-edit');
+    fitSheet();
+    fitCustomerText();
+    if (target && target.getBoundingClientRect) {
+      centerCell(target);
+      if (!(target.matches && target.matches('input, textarea'))) ensureCellVisibleY(target);
+    } else {
+      var wrap = $('#sheetScroll');
+      if (wrap) window.scrollTo(0, Math.max(0, wrap.getBoundingClientRect().top + window.pageYOffset - 8));
+    }
+  }
+
+  function exitMobileEdit() {
+    if (!mobileEdit) return;
+    mobileEdit = false;
+    document.body.classList.remove('m-edit');
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    var wrap = $('#sheetScroll');
+    if (wrap) wrap.scrollLeft = 0;
+    fitSheet();
+    fitCustomerText();
   }
 
   var fitTimer = null;
   window.addEventListener('resize', function () {
     clearTimeout(fitTimer);
-    fitTimer = setTimeout(function () { fitSheet(); fitCustomerText(); }, 150);
+    fitTimer = setTimeout(function () {
+      if (!isMobileView() && mobileEdit) {
+        mobileEdit = false;
+        document.body.classList.remove('m-edit');
+      }
+      placeTableTools();
+      fitSheet();
+      fitCustomerText();
+    }, 150);
   });
 
   /* ---------------- field plumbing ---------------- */
@@ -1114,11 +1119,8 @@
       if (/^SI-\d{8}-\d{3}$/.test(state.number || '')) {
         state.number = nextNumber(value);
         $('#inNumber').value = state.number;
-        $('#mNumber').value = state.number;
       }
     }
-    if (field === 'number') { $('#mNumber').value = value; }
-    if (field === 'customer') { $('#mCustomer').value = value; }
     autoSave();
     markDirty();
   }
@@ -1176,7 +1178,6 @@
       state.items.splice(i, 1);
       if (!state.items.length) state.items.push(blankItem());
       renderItems();
-      renderMobile();
       renderTotals();
       autoSave();
     } else if (act === 'star') {
@@ -1190,7 +1191,6 @@
   $('#inCustomer').addEventListener('input', function (e) {
     setMeta('customer', e.target.value);
     fitCustomerText();
-    markClientChoice();
   });
 
   /* 자주 쓰는 고객: A4 양식 안의 작은 ▾ 드롭다운 */
@@ -1212,112 +1212,46 @@
     });
   });
 
-  /* mobile editor */
-  $('#mNumber').addEventListener('input', function (e) {
-    state.number = e.target.value;
-    $('#inNumber').value = e.target.value;
-    autoSave();
-  });
-  $('#mDate').addEventListener('input', function (e) {
-    setMeta('date', e.target.value);
-    $('#inDate').value = e.target.value;
-  });
-  $('#mCustomer').addEventListener('input', function (e) {
-    state.customer = e.target.value;
-    $('#inCustomer').value = e.target.value;
-    fitCustomerText();
-    markClientChoice();
-    autoSave();
-  });
-
-  /* 자주 쓰는 고객: 모바일 빠른 선택 칩 */
-  $('#mClientChips').addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('[data-client]') : null;
-    if (!b) return;
-    setCustomer(b.getAttribute('data-client'));
-  });
-
-  /* 입력을 마치면 고객명을 기억해 다음부터 자동완성·빠른 선택에 넣습니다. */
-  ['inCustomer', 'mCustomer'].forEach(function (id) {
-    var el = document.getElementById(id);
+  /* 입력을 마치면 고객명을 기억해 다음부터 자동완성에 넣습니다. */
+  (function () {
+    var el = document.getElementById('inCustomer');
     if (!el) return;
     el.addEventListener('change', function () { rememberClient(el.value); });
     el.addEventListener('blur', function () { rememberClient(el.value); });
-  });
+  })();
 
-  $('#mItems').addEventListener('input', function (e) {
-    var el = e.target;
-    var f = el && el.getAttribute && el.getAttribute('data-f');
-    if (!f) return;
-    var i = parseInt(el.getAttribute('data-mi'), 10);
-    if (isNaN(i)) return;
-    setField(i, f, el.value);
-    // mirror into the sheet cells
-    var cell = $('input[data-i="' + i + '"][data-f="' + f + '"]', itemRowsEl);
-    if (cell && document.activeElement !== cell) {
-      cell.value = (f === 'qty' || f === 'price')
-        ? (num(el.value) ? fmt(num(el.value)) : el.value.replace(/[^\d]/g, ''))
-        : el.value;
+  /* 모바일: 표를 누르면 그 칸이 보이도록 확대(편집) 상태로 들어갑니다. */
+  $('#sheet').addEventListener('focusin', function (e) {
+    if (!isMobileView() || mobileEdit) return;
+    var t = e.target;
+    if (t && t.matches && t.matches('input.cell, select.custPick, select.itemPick, .mini')) {
+      enterMobileEdit(t);
     }
-    var tcell = $('[data-total="' + i + '"]', itemRowsEl);
-    if (tcell) tcell.textContent = fmt(lineTotal(state.items[i]));
-    renderTotals();
-    autoSave();
   });
 
-  $('#mItems').addEventListener('focusout', function (e) {
-    var el = e.target;
-    var f = el && el.getAttribute && el.getAttribute('data-f');
-    var i = parseInt(el && el.getAttribute('data-mi'), 10);
-    if (!f || isNaN(i)) return;
-    if (f === 'qty' || f === 'price' || f === 'vat') {
-      el.value = fmt(num(el.value));
-      if (f !== 'vat' && !num(el.value)) el.value = '';
-    }
-    var cell = $('input[data-i="' + i + '"][data-f="' + f + '"]', itemRowsEl);
-    if (cell) cell.value = el.value;
+  $('#sheet').addEventListener('click', function (e) {
+    if (!isMobileView() || mobileEdit) return;
+    var t = e.target.closest ? e.target.closest('td, th') : null;
+    if (t) enterMobileEdit(t);
   });
 
-  $('#mItems').addEventListener('change', function (e) {
-    var sel = e.target;
-    if (!sel || !sel.classList || !sel.classList.contains('mItemPick')) return;
-    var i = parseInt(sel.getAttribute('data-mpick'), 10);
-    if (isNaN(i) || sel.value === '') return;
-    applyMasterItem(i, parseInt(sel.value, 10));
-  });
-
-  $('#mItems').addEventListener('click', function (e) {
-    var btn = e.target.closest ? e.target.closest('button[data-mact]') : null;
-    if (!btn) return;
-    var i = parseInt(btn.getAttribute('data-i'), 10);
-    if (isNaN(i)) return;
-    state.items.splice(i, 1);
-    if (!state.items.length) state.items.push(blankItem());
-    renderItems();
-    renderMobile();
-    renderTotals();
-    autoSave();
-  });
-
-  $('#mAdd').addEventListener('click', function () { addItem(); });
-  $('#mSample').addEventListener('click', function () { loadSample(); });
+  $('#btnZoomIn').addEventListener('click', function () { enterMobileEdit(null); });
+  $('#btnZoomOut').addEventListener('click', function () { exitMobileEdit(); });
 
   /* ---------------- rows ---------------- */
   function addItem() {
     state.items.push(blankItem());
     renderItems();
-    renderMobile();
     renderTotals();
     autoSave();
     var inputs = $$('input[data-f="name"]', itemRowsEl);
-    var last = inputs[inputs.length - 1];
-    if (last && window.innerWidth > 900) last.focus();
+    var last = inputs[state.items.length - 1];
+    if (last) last.focus();
   }
 
   function loadSample() {
     state.items = SAMPLE_ITEMS.map(cloneItem);
     renderItems();
-    renderMobile();
     renderTotals();
     autoSave();
     toast('사진 속 예시 품목을 불러왔습니다.');
@@ -1328,12 +1262,12 @@
     if (!state.items.length) return;
     state.items.pop();
     if (!state.items.length) state.items.push(blankItem());
-    renderItems(); renderMobile(); renderTotals(); autoSave();
+    renderItems(); renderTotals(); autoSave();
   });
   $('#btnSample').addEventListener('click', loadSample);
   $('#btnClearRows').addEventListener('click', function () {
     state.items = [blankItem()];
-    renderItems(); renderMobile(); renderTotals(); autoSave();
+    renderItems(); renderTotals(); autoSave();
     toast('품목을 비웠습니다.');
   });
 
@@ -1419,7 +1353,6 @@
             if (p) p.value = num(it.price) ? fmt(it.price) : '';
             if (n) n.value = it.note;
           }
-          renderMobile();
           refreshRowsLight();
           autoSave();
         }
@@ -1687,7 +1620,6 @@
       });
     }
     renderItems();
-    renderMobile();
     renderTotals();
     autoSave();
   });
