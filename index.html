@@ -291,11 +291,11 @@
     body.m-edit table.items thead th{ height:10mm; font-size:15px; }
     body.m-edit table.items th, body.m-edit table.items td{ height:10mm; }
     body.m-edit input.cell{ height:9mm; font-size:16px; padding:0 3px; line-height:1.2; }
-    body.m-edit .custPick, body.m-edit .itemPick{ width:9.5mm; height:8.6mm; font-size:16px; right:.8mm; }
-    body.m-edit .custCell input.cell, body.m-edit .nameCell input.cell{ padding-right:11.2mm; }
+    body.m-edit .custPick, body.m-edit .itemPick{ width:8.8mm; height:8.4mm; font-size:16px; right:.8mm; }
+    body.m-edit .custCell input.cell, body.m-edit .nameCell input.cell{ padding-right:10.2mm; }
     body.m-edit .rtotal{ font-size:15px; }
-    body.m-edit .c-name{ width:28.5%; } body.m-edit .c-spec{ width:6.5%; } body.m-edit .c-price{ width:13%; }
-    body.m-edit .c-vat{ width:10%; } body.m-edit .c-total{ width:14%; } body.m-edit .c-note{ width:14%; }
+    body.m-edit .c-name{ width:30.5%; } body.m-edit .c-spec{ width:5.5%; } body.m-edit .c-price{ width:12.5%; }
+    body.m-edit .c-vat{ width:10%; } body.m-edit .c-total{ width:13%; } body.m-edit .c-note{ width:14%; }
     body.m-edit .c-act{ width:10mm; }
     body.m-edit .mini{ display:block; width:100%; margin:1px 0; padding:6px 0; font-size:13px; }
   }
@@ -1110,6 +1110,20 @@
       fitCustomerText();
     }, 150);
   });
+
+  /* 세로 스크롤바가 생겨 미리보기 폭이 달라지면 배율을 다시 맞칩니다. */
+  if (window.ResizeObserver) {
+    var lastWrapW = 0;
+    var wrapResizeObs = new ResizeObserver(function () {
+      var w = $('#sheetScroll');
+      if (!w) return;
+      if (w.clientWidth !== lastWrapW) {
+        lastWrapW = w.clientWidth;
+        fitSheet();
+      }
+    });
+    wrapResizeObs.observe($('#sheetScroll'));
+  }
 
   /* ---------------- field plumbing ---------------- */
   function setField(i, f, rawValue) {
