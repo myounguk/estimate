@@ -404,6 +404,7 @@
     </div>
     <div class="mlist" id="masterRows"></div>
     <div class="rbtns">
+      <button type="button" class="ghost" id="btnMasterRestore">기본 품목 복원</button>
       <button type="button" id="btnMasterExport">JSON 내보내기</button>
       <label class="fileBtn">JSON 불러오기<input type="file" id="fileImport" accept=".json,application/json" hidden></label>
       <button type="button" class="ghost danger" id="btnMasterClear">전체 삭제</button>
@@ -450,6 +451,47 @@
     { name: 'EFR 응급처치 자격증', spec: '', qty: 17, price: 90000, vat: 0, note: '' },
     { name: 'EFR 응급처치 인증서', spec: '', qty: 17, price: 5000, vat: 0, note: '' }
   ];
+
+  /* 기본 품목 마스터 — 손님용(판매) 단가만 둡니다. 원가 단가는 넣지 않습니다. */
+  var MASTER_DEFAULT = [
+    { name: '보팅_홀릭', price: 120000 },
+    { name: '해양실습', price: 120000 },
+    { name: '보팅_강사', price: 30000 },
+    { name: '펀다이빙_학생', price: 40000 },
+    { name: '펀다이빙_손님', price: 60000 },
+    { name: 'OPEN WATER COURSE', price: 500000 },
+    { name: 'ADVANCED COURSE', price: 500000 },
+    { name: 'RESCUE COURSE', price: 800000 },
+    { name: 'EFR COURSE', price: 150000 },
+    { name: 'MASTER COURSE', price: 1000000 },
+    { name: '수중가이드', price: 50000 },
+    { name: '수영장 실습', price: 30000 },
+    { name: '체험다이빙', price: 65000 },
+    { name: '다이빙컴퓨터', price: 10000 },
+    { name: '마스크+스노클', price: 5000 },
+    { name: '오리발', price: 5000 },
+    { name: 'BCD', price: 10000 },
+    { name: '호흡기 셋트', price: 10000 },
+    { name: '슈트+부츠', price: 5000 },
+    { name: '숙박_2인실1인숙박', price: 20000 },
+    { name: '숙박_2인실2인숙박', price: 30000 },
+    { name: '숙박_4인실', price: 40000 },
+    { name: '공항픽업서비스', price: 30000 },
+    { name: '수영장이동서비스', price: 15000 },
+    { name: '동제주관광서비스', price: 60000 },
+    { name: '서제주관광서비스', price: 40000 },
+    { name: 'EFR 응급처치 자격증', price: 90000 },
+    { name: 'EFR 응급처치 with AED', price: 175000 },
+    { name: 'EFR 응급처치 인증서', price: 5000 },
+    { name: 'PADI 오픈워터 자격증', price: 280000 },
+    { name: 'PADI 어드밴스 자격증', price: 284000 },
+    { name: 'PADI 레스큐 자격증', price: 277000 },
+    { name: 'PADI 마스터 자격증', price: 800000 },
+    { name: '티셔츠 제작', price: 10000 },
+    { name: '대구한의대 자격증', price: 30000 }
+  ];
+  var K_MASTER_SEED = 'estimate.master.seed';
+  var MASTER_SEED_VERSION = 2;
 
   var MIN_BLANK_ROWS = 15;   // 인쇄 시 최소 빈 줄
   var TARGET_ROWS = 20;      // 사진 양식과 같은 기본 20행
@@ -528,6 +570,7 @@
   if (!Array.isArray(docs)) docs = [];
   var master = lsGet(K_MASTER, []);
   if (!Array.isArray(master)) master = [];
+  seedMasterDefaults();
   var savedProvider = lsGet(K_PROVIDER, null);
 
   function blankItem() { return { name: '', spec: '', qty: 0, price: 0, vat: 0, note: '' }; }
@@ -1020,6 +1063,30 @@
     };
   }
 
+  /* 기본 품목 병합 — 기존 사용자에게 없는 기본 품목만 채워 넣고, 직접 고친 단가·삭제는 건드리지 않습니다. */
+  function mergeMasterDefaults() {
+    var added = 0;
+    MASTER_DEFAULT.forEach(function (d) {
+      var exists = false, i;
+      for (i = 0; i < master.length; i++) {
+        if (master[i].name === d.name) { exists = true; break; }
+      }
+      if (!exists) {
+        master.push({ name: d.name, spec: '', price: num(d.price), note: '' });
+        added++;
+      }
+    });
+    if (added) lsSet(K_MASTER, master);
+    return added;
+  }
+
+  function seedMasterDefaults() {
+    var ver = parseInt(lsGet(K_MASTER_SEED, 0), 10) || 0;
+    if (ver >= MASTER_SEED_VERSION) return;
+    mergeMasterDefaults();
+    lsSet(K_MASTER_SEED, MASTER_SEED_VERSION);
+  }
+
   function upsertMaster(item, silent) {
     var it = normalizeMaster(item);
     if (!it.name) return false;
@@ -1153,6 +1220,13 @@
     lsSet(K_MASTER, master);
     renderMasterList();
     renderDatalist();
+  });
+
+  $('#btnMasterRestore').addEventListener('click', function () {
+    var added = mergeMasterDefaults();
+    renderMasterList();
+    renderDatalist();
+    toast(added ? '기본 품목 ' + added + '개를 복원했습니다.' : '기본 품목이 이미 모두 들어 있습니다.');
   });
 
   $('#btnMasterClear').addEventListener('click', function () {
