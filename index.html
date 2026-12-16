@@ -608,6 +608,7 @@
   var clients = lsGet(K_CLIENTS, []);
   if (!Array.isArray(clients)) clients = [];
   clients = clients.filter(function (c) { return typeof c === 'string' && c.trim(); });
+  pruneClientPrefixes();
   var savedProvider = lsGet(K_PROVIDER, null);
 
   function blankItem() { return { name: '', spec: '', qty: 0, price: 0, vat: 0, note: '' }; }
@@ -818,14 +819,32 @@
     return out;
   }
 
+  /* 앞부분만 치다 만 이름(예: "계명")이 목록에 쌓이지 않도록 정리합니다. */
+  function pruneClientPrefixes() {
+    var all = CLIENT_PRESETS.concat(clients);
+    var kept = clients.filter(function (c) {
+      for (var j = 0; j < all.length; j++) {
+        if (all[j] !== c && all[j].indexOf(c) === 0) return false;
+      }
+      return true;
+    });
+    if (kept.length !== clients.length) { clients = kept; lsSet(K_CLIENTS, clients); }
+    return clients;
+  }
+
   /* 직접 입력한 고객명을 기억해 둡니다(기본 프리셋은 따로 저장하지 않습니다). */
   function rememberClient(name) {
     var n = String(name || '').trim();
     if (!n) return false;
     if (CLIENT_PRESETS.indexOf(n) >= 0) return false;
-    var i = clients.indexOf(n);
-    if (i === 0) return false;
-    if (i > 0) clients.splice(i, 1);
+    var all = CLIENT_PRESETS.concat(clients);
+    var i;
+    for (i = 0; i < all.length; i++) {
+      if (all[i] !== n && all[i].indexOf(n) === 0) return false;  // 다른 이름의 앞부분이면 기억하지 않음
+    }
+    clients = clients.filter(function (c) { return c === n || c.indexOf(n) !== 0; });
+    i = clients.indexOf(n);
+    if (i >= 0) clients.splice(i, 1);
     clients.unshift(n);
     if (clients.length > 30) clients = clients.slice(0, 30);
     lsSet(K_CLIENTS, clients);
