@@ -217,6 +217,7 @@
   /* ---------------- responsive ---------------- */
   @media (max-width:900px){
     main{ padding:10px 8px 24px; }
+    .appbar{ position:static; }
     #mobileEditor{ display:block; }
     .brand{ font-size:14px; }
     .brand small{ display:none; }
@@ -239,9 +240,8 @@
     #sheetScroll{ display:block; height:auto !important; width:auto; overflow:visible; }
     .sheet{
       box-shadow:none; transform:none !important; width:210mm; min-height:297mm;
-      page-break-after:always; page-break-inside:avoid;
+      page-break-inside:avoid;
     }
-    .sheet:last-of-type{ page-break-after:auto; }
     input.cell:focus{ background:transparent; box-shadow:none; }
   }
 </style>
@@ -704,6 +704,7 @@
 
   function renderItems() {
     $('#itemRows').innerHTML = itemRowsHTML();
+    fitSheet();
   }
 
   function renderTotals() {
