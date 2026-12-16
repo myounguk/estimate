@@ -265,7 +265,7 @@
       background:rgba(255,255,255,.96); padding:6px; border-radius:12px;
       box-shadow:0 2px 12px rgba(20,35,60,.18); margin:10px 0 0;
     }
-    .tableTools .chip{ min-height:40px; padding:8px 13px; font-size:13.5px; }
+    .tableTools .chip{ min-height:38px; padding:7px 11px; font-size:13px; }
     #btnZoomIn, #btnZoomOut{
       border-color:var(--navy); background:var(--navy); color:#fff;
       align-items:center;
@@ -286,12 +286,16 @@
     body.m-edit .sheet{ box-shadow:0 4px 18px rgba(20,35,60,.22); }
     body.m-edit table.meta th, body.m-edit table.meta td{ height:9mm; font-size:15px; }
     body.m-edit table.meta th{ width:23mm; }
+    body.m-edit table.meta, body.m-edit table.meta.meta-wide{ width:110mm; }
+    body.m-edit table.meta td{ width:87mm; }
     body.m-edit table.items thead th{ height:10mm; font-size:15px; }
     body.m-edit table.items th, body.m-edit table.items td{ height:10mm; }
     body.m-edit input.cell{ height:9mm; font-size:16px; padding:0 3px; line-height:1.2; }
     body.m-edit .custPick, body.m-edit .itemPick{ width:9.5mm; height:8.6mm; font-size:16px; right:.8mm; }
     body.m-edit .custCell input.cell, body.m-edit .nameCell input.cell{ padding-right:11.2mm; }
     body.m-edit .rtotal{ font-size:15px; }
+    body.m-edit .c-name{ width:34%; } body.m-edit .c-spec{ width:7%; } body.m-edit .c-price{ width:12.6%; }
+    body.m-edit .c-vat{ width:9%; } body.m-edit .c-total{ width:12%; } body.m-edit .c-note{ width:10%; }
     body.m-edit .c-act{ width:10mm; }
     body.m-edit .mini{ display:block; width:100%; margin:1px 0; padding:6px 0; font-size:13px; }
   }
@@ -1028,6 +1032,7 @@
     if (!wrap || !sheet) return;
     if (!isMobileView()) {
       sheet.style.transform = '';
+      sheet.style.marginRight = '';
       wrap.style.height = '';
       wrap.scrollLeft = 0;
       return;
@@ -1043,6 +1048,8 @@
     }
     sheet.style.transform = 'scale(' + scale.toFixed(4) + ')';
     sheet.style.transformOrigin = 'top left';
+    // transform 축소된 만큼 오른쪽 여백을 당겨 가로 스크롤 범위를 실제 보이는 폭에 맞춥니다.
+    sheet.style.marginRight = mobileEdit ? (-(natural * (1 - scale))).toFixed(1) + 'px' : '';
     wrap.style.height = Math.ceil((sheet.offsetHeight || 1123) * scale + 6 + (mobileEdit ? 16 : 0)) + 'px';
   }
 
